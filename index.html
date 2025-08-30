@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Autoevaluación de competencias digitales para trabajar con la IA</title>
+<style>
+  :root{
+    --bg: #f6f8fc; /* claro por defecto */
+    --panel: #ffffff;
+    --panel-2: #f1f4fa;
+    --text: #182235;
+    --muted: #4b5567;
+    --accent: #0f62fe;
+    --accent-2: #2f85ff;
+    --ok: #1a8f52;
+    --warn: #b36b00;
+    --bad: #b03a2e;
+    --border: #e1e6f2;
+    --chip:#eef3ff;
+  }
+  .dark{
+    --bg: #0f1622;
+    --panel: #141c2a;
+    --panel-2: #182235;
+    --text: #eaf0ff;
+    --muted: #b9c3d9;
+    --accent: #4ea1ff;
+    --accent-2: #7bcfff;
+    --ok: #2ecc71;
+    --warn: #f39c12;
+    --bad: #e74c3c;
+    --border: #24334d;
+    --chip:#0b1320;
+  }
+  html, body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, "Apple Color Emoji","Segoe UI Emoji"}
+  .container{max-width:1100px;margin:0 auto;padding:24px}
+  header{display:flex;gap:16px;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--border);padding:16px 24px}
+  h1{margin:0;font-size:clamp(20px,2.5vw,28px)}
+  .subtitle{margin:4px 0 0 0;color:var(--muted);font-size:clamp(14px,1.8vw,16px)}
+  .theme-toggle{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--border);padding:8px 12px;border-radius:999px;cursor:pointer}
+  .theme-toggle input{appearance:none;width:42px;height:22px;background:var(--panel-2);border-radius:999px;position:relative;outline:none;border:1px solid var(--border)}
+  .theme-toggle input::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:var(--accent);top:1px;left:1px;transition:all .2s ease}
+  .theme-toggle input:checked::after{left:21px;background:var(--accent-2)}
+
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0}
+  .card h2{margin:0 0 8px 0;font-size:20px}
+  .level{background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:14px;margin:12px 0}
+  .level legend{font-weight:600}
+  .descriptor{display:grid;grid-template-columns:1fr auto;gap:10px;padding:10px;border-bottom:1px dashed var(--border)}
+  .descriptor:last-child{border-bottom:none}
+  .scale{display:flex;gap:6px;align-items:center}
+  .pill{padding:4px 8px;border-radius:999px;border:1px solid var(--border)}
+  .chip{background:var(--chip);border:1px solid var(--border);padding:4px 8px;border-radius:999px;color:var(--muted);font-size:12px}
+  .help{color:var(--muted)}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+  button{background:var(--accent);color:white;border:none;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600;transition:background .2s}
+  button:hover{background:var(--accent-2)}
+  button.secondary{background:transparent;color:var(--text);border:1px solid var(--border)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  textarea{width:100%;min-height:160px;border-radius:12px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);padding:12px;resize:vertical}
+  .footer{color:var(--muted);font-size:14px;margin:12px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .footer .blog-button{background:var(--accent);color:white;padding:6px 12px;border-radius:8px;text-decoration:none;font-weight:600;transition:background .2s}
+  .footer .blog-button:hover{background:var(--accent-2)}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:800px){.grid-2{grid-template-columns:1fr}}
+  .kpi{display:flex;gap:10px;flex-wrap:wrap}
+  .kpi .box{background:var(--panel);border:1px solid var(--border);padding:10px 12px;border-radius:12px}
+  .status{font-weight:700}
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Autoevaluación de competencias digitales para trabajar con la IA</h1>
+      <p class="subtitle">Calcula tu nivel de competencias digitales necesarias para integrar la IA en tus clases.</p>
+    </div>
+    <label class="theme-toggle" title="Cambiar tema">
+      <span id="themeLabel">Claro</span>
+      <input type="checkbox" id="themeSwitch" aria-label="Cambiar tema claro/oscuro">
+    </label>
+  </header>
+
+  <div class="container">
+    <p class="help">Seleccione para cada descriptor el valor de frecuencia que más se ajuste a su práctica. Para calcular se requiere que todos los descriptores estén respondidos.</p>
+
+    <div id="form"></div>
+
+    <div class="card" id="resultsCard">
+      <h2>Resultados y reporte</h2>
+      <div class="grid-2">
+        <div>
+          <div class="kpi" id="kpi"></div>
+          <div id="missing" class="help" role="status" aria-live="polite"></div>
+          <div class="actions">
+            <button id="calcBtn" disabled>Calcular</button>
+            <button id="reportBtn" disabled class="secondary">Generar reporte</button>
+            <button id="copyBtn" disabled class="secondary">Copiar reporte</button>
+            <button id="resetBtn" class="secondary">Restablecer</button>
+          </div>
+        </div>
+        <div>
+          <label for="report" class="chip">Reporte copiable</label>
+          <textarea id="report" placeholder="El reporte aparecerá aquí..."></textarea>
+        </div>
+      </div>
+      <p class="help">El cálculo se habilita cuando todo está respondido.</p>
+      <p class="footer">Carlos Bravo Reyes y Mercedes Leticia Sánchez Ambriz. Licencia: CC BY 4.0. Los datos permanecen en su navegador. Observatorio de Tecnología e Innovación Educativa. <a href="https://366-dias.blogspot.com/" target="_blank" class="blog-button">Visitar mi blog</a></p>
+    </div>
+  </div>
+
+<script>
+// ===================== Tema =====================
+const THEME_KEY = "auto_eval_ia_theme";
+function applyTheme(mode){
+  const isDark = mode === 'dark';
+  document.documentElement.classList.toggle('dark', isDark);
+  document.getElementById('themeSwitch').checked = isDark;
+  document.getElementById('themeLabel').textContent = isDark ? 'Oscuro' : 'Claro';
+}
+function initTheme(){
+  const saved = localStorage.getItem(THEME_KEY) || 'light';
+  applyTheme(saved);
+  document.getElementById('themeSwitch').addEventListener('change', (e)=>{
+    const mode = e.target.checked ? 'dark' : 'light';
+    localStorage.setItem(THEME_KEY, mode);
+    applyTheme(mode);
+  });
+}
+
+// ===================== Datos del instrumento =====================
+const escala = [
+  {v:1, t:"Rara vez"},
+  {v:2, t:"A veces"},
+  {v:3, t:"Frecuente"},
+  {v:4, t:"Siempre"},
+];
+
+const competencias = [
+  {
+    area: "Competencias digitales generales",
+    niveles: {
+      "Básico": [
+        "Maneja plataformas Moodle, correo y programas de ofimática.",
+        "Configura cuentas digitales de forma segura y organiza carpetas en la nube.",
+        "Emplea buscadores en línea para localizar información académica básica."
+      ],
+      "Intermedio": [
+        "Integra recursos digitales en sus trabajos (videos, infografías, presentaciones).",
+        "Utiliza entornos colaborativos (Drive, Teams, Moodle) para proyectos grupales.",
+        "Edita documentos, presentaciones y videos aplicando criterios de diseño académico."
+      ],
+      "Avanzado": [
+        "Crea y comparte contenidos digitales avanzados (podcasts, simulaciones, proyectos multimedia con IA).",
+        "Diseña repositorios personales de recursos y materiales académicos digitales.",
+        "Implementa herramientas de IA en la producción de materiales interactivos."
+      ]
+    }
+  },
+  {
+    area: "Alfabetización en IA",
+    niveles: {
+      "Básico": [
+        "Reconoce qué es la IA y la utiliza en tareas simples (consultas, traducción).",
+        "Identifica ejemplos cotidianos de IA en aplicaciones de uso común.",
+        "Realiza búsquedas sencillas con asistentes virtuales."
+      ],
+      "Intermedio": [
+        "Usa IA generativa para redactar, organizar información y resolver problemas específicos de su carrera.",
+        "Ajusta prompts para obtener respuestas más útiles y relevantes.",
+        "Emplea diferentes tipos de IA (texto, imagen, voz) en actividades académicas."
+      ],
+      "Avanzado": [
+        "Comprende cómo funciona la IA, evalúa su confiabilidad y adapta herramientas de IA a necesidades académicas.",
+        "Analiza los sesgos en los resultados generados por sistemas de IA.",
+        "Integra varias herramientas de IA en flujos de trabajo académicos."
+      ]
+    }
+  },
+  {
+    area: "Aprendizaje con IA",
+    niveles: {
+      "Básico": [
+        "Consulta IA para obtener explicaciones y ejemplos.",
+        "Formula preguntas concretas para resolver dudas académicas.",
+        "Usa IA como apoyo para organizar horarios o planificar tareas de estudio."
+      ],
+      "Intermedio": [
+        "Integra IA como tutor virtual, creador de ejercicios o apoyo en proyectos.",
+        "Ajusta las respuestas de la IA para personalizar su aprendizaje.",
+        "Complementa la información de la IA con libros y fuentes académicas."
+      ],
+      "Avanzado": [
+        "Diseña estrategias de aprendizaje personalizadas con IA, combina múltiples herramientas y valida críticamente resultados.",
+        "Utiliza IA para autoevaluarse mediante cuestionarios adaptativos.",
+        "Propone proyectos de aprendizaje grupal mediados por IA."
+      ]
+    }
+  },
+  {
+    area: "Investigación y producción académica",
+    niveles: {
+      "Básico": [
+        "Usa IA para búsquedas de información y resúmenes básicos.",
+        "Localiza artículos científicos y genera referencias iniciales.",
+        "Clasifica fuentes académicas según su relevancia."
+      ],
+      "Intermedio": [
+        "Emplea IA en análisis de textos, organización de bibliografía y redacción asistida citando la herramienta.",
+        "Utiliza gestores bibliográficos apoyados en IA.",
+        "Verifica información obtenida con IA contrastándola con fuentes confiables."
+      ],
+      "Avanzado": [
+        "Aplica IA en análisis de datos (cuantitativos y cualitativos), curación de literatura científica y producción académica rigurosa.",
+        "Diseña visualizaciones de datos complejos con apoyo de IA.",
+        "Redacta artículos científicos incorporando procesos automatizados de verificación."
+      ]
+    }
+  },
+  {
+    area: "Ética y ciudadanía digital",
+    niveles: {
+      "Básico": [
+        "Reconoce normas básicas de uso y evita copiar-pegar sin citar.",
+        "Respeta las licencias de uso de contenidos digitales.",
+        "Protege sus contraseñas y datos personales en plataformas en línea."
+      ],
+      "Intermedio": [
+        "Aplica buenas prácticas: cita a la IA, analiza sesgos, cuida su privacidad digital.",
+        "Participa en debates académicos sobre el uso responsable de la IA.",
+        "Identifica noticias falsas y contenidos manipulados en entornos digitales."
+      ],
+      "Avanzado": [
+        "Promueve el debate crítico sobre IA en su disciplina, defiende un uso ético y responsable en proyectos académicos y profesionales.",
+        "Diseña protocolos de buenas prácticas en el uso de IA para investigación.",
+        "Lidera iniciativas de formación ética en comunidades académicas."
+      ]
+    }
+  },
+  {
+    area: "Creatividad e innovación con IA",
+    niveles: {
+      "Básico": [
+        "Genera imágenes, mapas conceptuales o ideas iniciales con IA.",
+        "Explora prototipos básicos en plataformas de creación digital.",
+        "Usa IA para hacer lluvias de ideas en proyectos sencillos."
+      ],
+      "Intermedio": [
+        "Crea presentaciones, simulaciones sencillas o prototipos con apoyo de IA.",
+        "Desarrolla animaciones o recursos interactivos básicos.",
+        "Experimenta con herramientas de IA para resolver problemas prácticos."
+      ],
+      "Avanzado": [
+        "Desarrolla proyectos interdisciplinarios con IA (chatbots, análisis de corpus, entornos virtuales) aplicados a su campo de estudio.",
+        "Propone soluciones innovadoras a retos educativos o sociales usando IA.",
+        "Integra IA en proyectos de emprendimiento académico."
+      ]
+    }
+  },
+  {
+    area: "Desarrollo personal y profesional",
+    niveles: {
+      "Básico": [
+        "Se familiariza con cursos introductorios de IA.",
+        "Explora tutoriales en línea para aprender nuevas herramientas digitales.",
+        "Identifica oportunidades de formación continua con IA."
+      ],
+      "Intermedio": [
+        "Integra IA en su proceso de aprendizaje autónomo y en actividades de práctica profesional.",
+        "Emplea IA para simular entrevistas o prácticas laborales.",
+        "Diseña portafolios digitales con apoyo de IA."
+      ],
+      "Avanzado": [
+        "Diseña proyectos de innovación con IA, participa en comunidades académicas y prepara su inserción laboral con herramientas de IA.",
+        "Aplica IA en el desarrollo de proyectos emprendedores en su disciplina.",
+        "Colabora en redes internacionales de investigación y aprendizaje con IA."
+      ]
+    }
+  }
+];
+
+// ===================== Estado y utilidades =====================
+const id = (t) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g,'').trim().replace(/\s+/g,'-');
+const LS_KEY_ANS = 'auto_eval_ia_answers';
+const state = { answers:{}, totals:{descriptors:0}, computed:null };
+
+function labelDe(valor){
+  if(valor < 1.5) return 'Bajo';
+  if(valor < 2.5) return 'Medio';
+  if(valor < 3.5) return 'Alto';
+  return 'Muy alto';
+}
+
+function recomendar(area, v){
+  const etiqueta = labelDe(v);
+  const mapa = {
+    'Competencias digitales generales': {
+      'Bajo': 'Refuerce uso de ofimática, organización en la nube y colaboración básica.',
+      'Medio': 'Profundice edición con criterios de diseño y colaboración estructurada.',
+      'Alto': 'Avance hacia producción multimedia con IA y repositorios organizados.',
+      'Muy alto': 'Mantenga estándares y comparta buenas prácticas en su comunidad.'
+    },
+    'Alfabetización en IA': {
+      'Bajo': 'Trabaje conceptos básicos de IA y prácticas de consulta responsables.',
+      'Medio': 'Mejore la ingeniería de prompts y variedad de modalidades (texto, imagen, voz).',
+      'Alto': 'Analice sesgos y confiabilidad, y documente configuraciones.',
+      'Muy alto': 'Ajuste y combine herramientas creando flujos reproducibles.'
+    },
+    'Aprendizaje con IA': {
+      'Bajo': 'Use IA para ejemplos, planificación y resolución de dudas guiada.',
+      'Medio': 'Integre la IA como tutor y contraste con fuentes académicas.',
+      'Alto': 'Implemente estrategias personalizadas y autoevaluación.',
+      'Muy alto': 'Lidere proyectos colaborativos mediados por IA.'
+    },
+    'Investigación y producción académica': {
+      'Bajo': 'Fortalezca búsquedas, referencias y clasificación de fuentes.',
+      'Medio': 'Aplique gestores, análisis de textos y verificación cruzada.',
+      'Alto': 'Profundice en análisis de datos y visualización con IA.',
+      'Muy alto': 'Estructure flujos con curación rigurosa y verificación automatizada.'
+    },
+    'Ética y ciudadanía digital': {
+      'Bajo': 'Revise citación, licencias y protección de datos.',
+      'Medio': 'Participe en prácticas de uso responsable y alfabetización mediática.',
+      'Alto': 'Diseñe protocolos de buenas prácticas en su entorno.',
+      'Muy alto': 'Impulse acciones de formación ética en su institución.'
+    },
+    'Creatividad e innovación con IA': {
+      'Bajo': 'Explore generación de ideas y prototipos básicos.',
+      'Medio': 'Desarrolle recursos interactivos y simulaciones sencillas.',
+      'Alto': 'Aborde proyectos interdisciplinarios aplicados.',
+      'Muy alto': 'Promueva soluciones innovadoras y emprendimientos académicos.'
+    },
+    'Desarrollo personal y profesional': {
+      'Bajo': 'Realice cursos introductorios y tutoriales guiados.',
+      'Medio': 'Integre IA en prácticas profesionales y portafolios.',
+      'Alto': 'Planifique proyectos de innovación y redes de aprendizaje.',
+      'Muy alto': 'Escale iniciativas y colabore en comunidades internacionales.'
+    }
+  };
+  return mapa[area][etiqueta];
+}
+
+function promedio(arr){ return arr.reduce((a,b)=>a+b,0)/arr.length; }
+
+// ===================== Render dinámico =====================
+function buildForm(){
+  const form = document.getElementById('form');
+  form.innerHTML = '';
+  let total = 0;
+  competencias.forEach((bloque, idxArea) => {
+    const card = document.createElement('section');
+    card.className = 'card';
+
+    const h2 = document.createElement('h2');
+    h2.textContent = `${idxArea+1}. ${bloque.area}`;
+    card.appendChild(h2);
+
+    Object.entries(bloque.niveles).forEach(([nivel, des]) => {
+      const fieldset = document.createElement('fieldset');
+      fieldset.className = 'level';
+
+      const legend = document.createElement('legend');
+      legend.innerHTML = `${nivel} <span class="chip">3 descriptores</span>`;
+      fieldset.appendChild(legend);
+
+      des.forEach((texto, i) => {
+        total++;
+        const descId = `${id(bloque.area)}__${id(nivel)}__${i+1}`;
+        const row = document.createElement('div');
+        row.className = 'descriptor';
+
+        const label = document.createElement('label');
+        label.setAttribute('for', descId+"_2");
+        label.textContent = texto;
+        row.appendChild(label);
+
+        const scale = document.createElement('div');
+        scale.className = 'scale';
+
+        escala.forEach(opt => {
+          const rid = `${descId}_${opt.v}`;
+          const radio = document.createElement('input');
+          radio.type = 'radio';
+          radio.name = descId;
+          radio.id = rid;
+          radio.value = String(opt.v);
+          radio.addEventListener('change', () => {
+            state.answers[descId] = Number(radio.value);
+            persist();
+            validate();
+          });
+
+          const rlabel = document.createElement('label');
+          rlabel.setAttribute('for', rid);
+          rlabel.className = 'pill';
+          rlabel.title = opt.t;
+          rlabel.textContent = opt.v;
+
+          scale.appendChild(radio);
+          scale.appendChild(rlabel);
+        });
+
+        row.appendChild(scale);
+        fieldset.appendChild(row);
+      });
+
+      card.appendChild(fieldset);
+    });
+
+    form.appendChild(card);
+  });
+  state.totals.descriptors = total;
+}
+
+// ===================== Persistencia y validación =====================
+function persist(){ localStorage.setItem(LS_KEY_ANS, JSON.stringify(state.answers)); }
+function restore(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(LS_KEY_ANS)||'{}');
+    state.answers = saved;
+    Object.entries(saved).forEach(([descId, val]) => {
+      const input = document.getElementById(`${descId}_${val}`);
+      if(input){
+        input.checked = true;
+      } else {
+        // purgar valores antiguos (por ejemplo, 0) que ya no existen
+        delete state.answers[descId];
+      }
+    });
+    // guardar el estado depurado
+    localStorage.setItem(LS_KEY_ANS, JSON.stringify(state.answers));
+  }catch(e){}
+}
+
+function validate(){
+  const answered = Object.keys(state.answers).length;
+  const missing = state.totals.descriptors - answered;
+  const missingEl = document.getElementById('missing');
+  if(missing > 0){
+    missingEl.textContent = `Faltan ${missing} descriptores por responder.`;
+  } else {
+    missingEl.textContent = 'Lista completa. Puede calcular.';
+  }
+  document.getElementById('calcBtn').disabled = missing>0;
+  document.getElementById('reportBtn').disabled = missing>0;
+  document.getElementById('copyBtn').disabled = missing>0 || !document.getElementById('report').value.trim();
+}
+
+// ===================== Cálculo =====================
+function calcular(){
+  const resultados = { areas: [], global: 0, fortalezas: [], oportunidades: [] };
+  let sumaGlobal = 0, conteoGlobal = 0;
+
+  competencias.forEach(bloque => {
+    const niveles = {"Básico":[],"Intermedio":[],"Avanzado":[]};
+    Object.entries(bloque.niveles).forEach(([nivel, des]) => {
+      des.forEach((texto, i) => {
+        const descId = `${id(bloque.area)}__${id(nivel)}__${i+1}`;
+        const v = Number(state.answers[descId] ?? 1); // mínimo ahora es 1
+        niveles[nivel].push({texto, v, id: descId});
+        sumaGlobal += v; conteoGlobal++;
+      });
+    });
+
+    const promB = promedio(niveles["Básico"].map(x=>x.v));
+    const promI = promedio(niveles["Intermedio"].map(x=>x.v));
+    const promA = promedio(niveles["Avanzado"].map(x=>x.v));
+    const indicePonderado = (1*promB + 2*promI + 3*promA)/6;
+
+    resultados.areas.push({
+      area: bloque.area,
+      promB, promI, promA,
+      indice: indicePonderado,
+      etiqueta: labelDe(indicePonderado),
+      rec: recomendar(bloque.area, indicePonderado),
+      items: [...niveles["Básico"],...niveles["Intermedio"],...niveles["Avanzado"]]
+    });
+  });
+
+  resultados.global = sumaGlobal / conteoGlobal;
+
+  const todos = [];
+  resultados.areas.forEach(a => a.items.forEach(it => todos.push({area:a.area, texto:it.texto, v:it.v})));
+  todos.sort((a,b)=>b.v-a.v);
+  resultados.fortalezas = todos.slice(0,5);
+  resultados.oportunidades = todos.slice(-5);
+
+  state.computed = resultados;
+  renderKPIs();
+  return resultados;
+}
+
+// ===================== KPIs y reporte =====================
+function renderKPIs(){
+  const kpi = document.getElementById('kpi');
+  kpi.innerHTML = '';
+  if(!state.computed) return;
+
+  const boxGlobal = document.createElement('div');
+  boxGlobal.className = 'box';
+  boxGlobal.innerHTML = `<div><strong>Índice global</strong></div><div>${state.computed.global.toFixed(2)} · <span class="status">${labelDe(state.computed.global)}</span></div>`;
+  kpi.appendChild(boxGlobal);
+
+  state.computed.areas.forEach(ar => {
+    const box = document.createElement('div');
+    box.className = 'box';
+    box.innerHTML = `<div><strong>${ar.area}</strong></div>
+      <div>Índice: ${ar.indice.toFixed(2)} · <span class="status">${ar.etiqueta}</span></div>
+      <div class="help">B:${ar.promB.toFixed(2)} I:${ar.promI.toFixed(2)} A:${ar.promA.toFixed(2)}</div>
+      <div class="help">Recomendación: ${ar.rec}</div>`;
+    kpi.appendChild(box);
+  });
+}
+
+function generarReporte(){
+  if(!state.computed) return;
+  const r = [];
+  r.push('Autoevaluación de competencias digitales para trabajar con la IA');
+  r.push('Resumen general');
+  r.push(`Índice global: ${state.computed.global.toFixed(2)} (${labelDe(state.computed.global)})`);
+  r.push('');
+  r.push('Resultados por área (índice ponderado y recomendaciones)');
+  state.computed.areas.forEach(a => {
+    r.push(`• ${a.area}: ${a.indice.toFixed(2)} (${a.etiqueta}). ${a.rec}`);
+  });
+  r.push('');
+  r.push('Fortalezas (top 5)');
+  state.computed.fortalezas.forEach(f => r.push(`• ${f.texto} — ${f.v}`));
+  r.push('');
+  r.push('Oportunidades de mejora (5)');
+  state.computed.oportunidades.forEach(o => r.push(`• ${o.texto} — ${o.v}`));
+  r.push('');
+  r.push('Nota: escala 1–4 (1 Rara vez, 4 Siempre).');
+
+  const txt = r.join('\n');
+  const ta = document.getElementById('report');
+  ta.value = txt;
+  validate();
+}
+
+function copiar(){
+  const ta = document.getElementById('report');
+  ta.select();
+  document.execCommand('copy');
+}
+
+function resetAll(){
+  state.answers = {};
+  state.computed = null;
+  localStorage.removeItem(LS_KEY_ANS);
+  document.querySelectorAll('input[type=radio]').forEach(i => i.checked = false);
+  document.getElementById('kpi').innerHTML = '';
+  document.getElementById('report').value = '';
+  validate();
+}
+
+// ===================== Inicio =====================
+buildForm();
+initTheme();
+restore();
+validate();
+
+document.getElementById('calcBtn').addEventListener('click', ()=>{ calcular(); });
+
+document.getElementById('reportBtn').addEventListener('click', ()=>{ if(!state.computed) calcular(); generarReporte(); });
+
+document.getElementById('copyBtn').addEventListener('click', copiar);
+
+document.getElementById('resetBtn').addEventListener('click', resetAll);
+</script>
+</body>
+</html>
